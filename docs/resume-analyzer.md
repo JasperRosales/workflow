@@ -15,7 +15,7 @@ The Resume Analyzer is an AI-powered tool that evaluates resumes for ATS compati
 - **Resume summary analysis** — quality assessment
 - **Resume rewrite suggestions** — before/after rewrites of real bullet points
 - **Cover letter suggestions** and **interview preparation tips**
-- **Downloadable report** — export as Markdown or styled HTML
+- **Downloadable report** — export as a designed PDF or Markdown
 
 ## Components
 
@@ -26,7 +26,7 @@ Main analyzer component. Manages:
 - Job description input
 - Analysis status (idle, uploading, parsing, analyzing, success, error)
 - Results display
-- Report download (Markdown/HTML)
+- Report download (PDF/Markdown)
 
 ### `components/upload-zone.tsx`
 
@@ -96,6 +96,6 @@ The analyzer uses a detailed system prompt that instructs the Gemini model to ac
 Reports can be downloaded in two formats:
 
 - **Markdown** — Plain text with headers, lists, and formatting
-- **HTML** — Styled HTML document with inline CSS
+- **PDF** — A4 report with score, breakdown bars, keywords and rewrites (`components/report/report-pdf.tsx`)
 
 Both formats include the complete analysis with all sections.

@@ -8,9 +8,14 @@ The CV Builder is a full-featured resume creation tool with real-time preview, P
 - **8 accent colors**: Slate, Navy, Blue, Teal, Forest, Burgundy, Violet, Coffee
 - **Drag-and-drop section ordering** (personal section is locked at top)
 - **Real-time preview** with auto-scaling to fit container
-- **PDF export** via @react-pdf/renderer
+- **Downloads** in four formats from one "Download" sheet:
+  - PDF (@react-pdf/renderer) with clickable links, document metadata and page numbers on multi-page resumes
+  - Word `.docx` (`docx` package, generated in the browser)
+  - Plain text `.txt` for pasting into application forms
+  - Backup `.json` that can be reopened with "Open backup"
+- **Preview matches the PDF**: both render from `lib/resume-outline.ts`, and the preview marks where page 2 starts
+- **Phone layout**: Edit / Preview switch and a fixed Download button at the bottom
 - **Local Storage** auto-save (key: `cv-builder:resume:v1`)
-- **Import/Export resume as JSON** (with versioned export format)
 - **Sample resume** loader
 - **Resume quality checklist** — 13 automated checks
 
@@ -28,15 +33,19 @@ Main builder component. Manages:
 
 ### `components/builder/toolbar.tsx`
 
-Top toolbar with:
-- Template selector (Modern/Classic)
-- Accent color picker (8 colors)
-- Theme toggle (light/dark)
-- Quality checklist button with pass count
-- Import/Export JSON buttons
-- Sample resume loader
-- Reset button
-- PDF download button
+Design bar (scrolls sideways on phones): template switch, accent colours,
+Open backup, Sample and Start over. The checklist score and Download button
+live in the page header (and the bottom bar on phones).
+
+### `components/builder/export-dialog.tsx`
+
+Format picker for the downloads above. Shows as a bottom sheet on phones.
+Export logic lives in `lib/resume-export.ts`.
+
+### `components/builder/section-card.tsx`, `section-editor.tsx`
+
+Collapsible, reorderable card per resume section, and the switch that renders
+each section's form.
 
 ### `components/builder/checklist-dialog.tsx`
 

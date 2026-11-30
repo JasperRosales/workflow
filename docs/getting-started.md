@@ -69,4 +69,4 @@ npm start
 3. Optionally paste a job description for tailored analysis
 4. Click **Analyze Resume**
 5. Review the ATS score, keyword analysis, and recommendations
-6. Download the report as Markdown or HTML
+6. Download the report as a PDF or Markdown

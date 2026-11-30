@@ -31,7 +31,7 @@ function Field({
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       <label
         htmlFor={htmlFor}
-        className="text-xs leading-none font-bold tracking-wide text-muted-foreground uppercase select-none"
+        className="text-sm leading-none font-semibold text-foreground select-none"
       >
         {label}
       </label>
@@ -209,7 +209,7 @@ function EntryCard({
         <Button
           type="button"
           variant="ghost"
-          size="icon-xs"
+          size="icon-sm"
           aria-label={open ? "Collapse entry" : "Expand entry"}
           onClick={() => setOpen((value) => !value)}
         >
@@ -224,7 +224,7 @@ function EntryCard({
         <Button
           type="button"
           variant="ghost"
-          size="icon-xs"
+          size="icon-sm"
           aria-label="Remove entry"
           className="shrink-0 text-muted-foreground hover:text-destructive"
           onClick={onRemove}

@@ -1,6 +1,5 @@
-import type { Metadata } from "next"
-import { Geist, Geist_Mono } from "next/font/google"
-
+import type { Metadata, Viewport } from "next"
+import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google"
 
 import "./globals.css"
 
@@ -14,10 +13,26 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 })
 
+const display = Bricolage_Grotesque({
+  variable: "--font-display",
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+})
+
 export const metadata: Metadata = {
-  title: "Workflow - A setup of tools for efficient workflows",
+  title: {
+    default: "Workflow - Free tools for resumes and writing",
+    template: "%s | Workflow",
+  },
   description:
-    "A setup of tools for efficient workflows, including a CV builder and resume analyzer",
+    "Build a resume, check it against ATS, and polish your writing. Free, in your browser.",
+}
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#ffffff",
 }
 
 export default function RootLayout({
@@ -28,7 +43,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${display.variable} font-sans antialiased`}
       >
         {children}
       </body>

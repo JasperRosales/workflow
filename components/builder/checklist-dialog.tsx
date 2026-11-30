@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { sheetClass } from "@/components/builder/export-dialog"
 import { countPassed, runChecks } from "@/lib/checklist"
 import type { ResumeState } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -39,8 +40,8 @@ export function ChecklistDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[min(90svh,640px)] overflow-y-auto sm:max-w-md">
-        <DialogHeader>
+      <DialogContent className={sheetClass}>
+        <DialogHeader className="text-left">
           <DialogTitle>Resume quality checklist</DialogTitle>
           <DialogDescription>
             ATS-friendly tips to help your resume get past applicant tracking

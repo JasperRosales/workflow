@@ -154,29 +154,6 @@ export function deserializeResume(raw: string): ResumeState {
   throw new Error("Unrecognized resume file")
 }
 
-export function downloadJson(
-  state: ResumeState,
-  filename = "resume.json"
-): void {
-  const blob = new Blob([serializeResume(state)], {
-    type: "application/json",
-  })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement("a")
-  anchor.href = url
-  anchor.download = filename
-  anchor.click()
-  URL.revokeObjectURL(url)
-}
-
-export function sanitizeFilename(name: string): string {
-  const trimmed = name
-    .trim()
-    .replace(/[^a-z0-9-_ ]/gi, "")
-    .replace(/\s+/g, "-")
-  return trimmed || "resume"
-}
-
 export { createId }
 
 export type { ResumeData, SectionKey }

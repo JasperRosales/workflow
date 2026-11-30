@@ -2,473 +2,231 @@
 
 import * as React from "react"
 
-import { ACCENT_MAP, SECTIONS } from "@/lib/constants"
-import { formatDateRange, joinNonEmpty } from "@/lib/format"
-import type {
-  EducationEntry,
-  LeadershipEntry,
-  OtherGroup,
-  ProjectEntry,
-  ResumeData,
-  ResumeState,
-  SectionKey,
-  WorkEntry,
-} from "@/lib/types"
+import {
+  buildOutline,
+  type OutlineEntry,
+  type OutlineSection,
+  type ResumeOutline,
+} from "@/lib/resume-outline"
+import type { ResumeState } from "@/lib/types"
 
+/** A4 at 96 dpi. Sizes below are the PDF's point sizes x 4/3. */
 const PAGE_WIDTH = 794
 const PAGE_HEIGHT = 1123
+const pt = (value: number) => `${(value * 4) / 3}px`
 
-type Variant = "modern" | "classic"
+const INK = "#111827"
+const BODY = "#1f2937"
+const MUTED = "#4b5563"
+const FAINT = "#6b7280"
 
-function hasContent(key: SectionKey, data: ResumeData): boolean {
-  switch (key) {
-    case "summary":
-      return data.summary.trim().length > 0
-    case "work":
-      return data.work.some((e) => e.company.trim() || e.position.trim())
-    case "education":
-      return data.education.some((e) => e.school.trim() || e.degree.trim())
-    case "projects":
-      return data.projects.some((e) => e.name.trim())
-    case "leadership":
-      return data.leadership.some((e) => e.organization.trim() || e.role.trim())
-    case "other":
-      return data.other.some((group) =>
-        group.values.some((value) => value.trim())
-      )
-    default:
-      return true
-  }
-}
-
-function SectionHeading({
-  title,
-  variant,
+function Entry({
+  entry,
   accent,
+  classic,
 }: {
-  title: string
-  variant: Variant
+  entry: OutlineEntry
   accent: string
+  classic: boolean
 }) {
-  if (variant === "classic") {
-    return (
-      <h2
-        className="font-heading mb-2.5 pb-1 text-[13px] font-bold tracking-[0.06em] uppercase"
-        style={{ color: accent, borderBottom: "1px solid rgba(0,0,0,0.15)" }}
-      >
-        {title}
-      </h2>
-    )
-  }
   return (
-    <h2
-      className="mb-3 pb-1.5 text-[11px] font-bold tracking-[0.16em] uppercase"
-      style={{ color: accent, borderBottom: `2px solid ${accent}` }}
-    >
-      {title}
-    </h2>
-  )
-}
-
-function ContactLine({
-  data,
-  variant,
-}: {
-  data: ResumeData["personal"]
-  variant: Variant
-}) {
-  const parts = [data.email, data.phone, data.location, data.website].filter(
-    (p) => p.trim()
-  )
-  const text = parts.join(variant === "classic" ? "  |  " : "  -  ")
-  if (!text) return null
-  return (
-    <p className="mt-2 text-[12px]" style={{ color: "#4b5563" }}>
-      {text}
-    </p>
-  )
-}
-
-function WorkEntries({ entries }: { entries: WorkEntry[] }) {
-  return (
-    <div className="flex flex-col gap-3.5">
-      {entries.map((entry) => {
-        const range = formatDateRange(
-          entry.startDate,
-          entry.endDate,
-          entry.current
-        )
-        const bullets = entry.bullets.filter((b) => b.trim())
-        const left = (
-          <div className="min-w-0 flex-1">
-            <h3
-              className="text-[13.5px] leading-snug font-bold"
-              style={{ color: "#111827" }}
-            >
-              {entry.position || entry.company}
-            </h3>
-            <p className="text-[12px]" style={{ color: "#4b5563" }}>
-              {joinNonEmpty([entry.company, entry.location], " - ")}
-            </p>
-          </div>
-        )
-        const right = range ? (
+    <div style={{ marginBottom: pt(8) }}>
+      <div className="flex items-start justify-between">
+        <h3
+          className="min-w-0 flex-1 font-bold"
+          style={{ color: INK, fontSize: pt(classic ? 11 : 10.5) }}
+        >
+          {entry.title}
+        </h3>
+        {entry.dates ? (
           <span
-            className="shrink-0 text-[11px] whitespace-nowrap"
-            style={{ color: "#6b7280" }}
+            className="shrink-0 whitespace-nowrap"
+            style={{ color: FAINT, fontSize: pt(8.8), paddingLeft: pt(10) }}
           >
-            {range}
+            {entry.dates}
           </span>
-        ) : null
-        return (
-          <div key={entry.id}>
-            <div className="flex items-baseline justify-between gap-3">
-              {left}
-              {right}
-            </div>
-            {bullets.length > 0 ? (
-              <ul
-                className="mt-1.5 list-disc space-y-0.5 pl-4 text-justify text-[12.5px] leading-relaxed"
-                style={{ color: "#1f2937" }}
-              >
-                {bullets.map((bullet, index) => (
-                  <li key={index} className="text-justify">
-                    {bullet}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-function EducationEntries({ entries }: { entries: EducationEntry[] }) {
-  return (
-    <div className="flex flex-col gap-3">
-      {entries.map((entry) => {
-        const range = formatDateRange(
-          entry.startDate,
-          entry.endDate,
-          entry.current
-        )
-        const title = joinNonEmpty([entry.degree, entry.fieldOfStudy], " - ")
-        return (
-          <div key={entry.id}>
-            <div className="flex items-baseline justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <h3
-                  className="text-[13px] leading-snug font-bold"
-                  style={{ color: "#111827" }}
-                >
-                  {entry.school || title}
-                </h3>
-                {title ? (
-                  <p className="text-[12px]" style={{ color: "#4b5563" }}>
-                    {title}
-                    {entry.location ? ` - ${entry.location}` : ""}
-                  </p>
-                ) : null}
-              </div>
-              {range ? (
-                <span
-                  className="shrink-0 text-[11px] whitespace-nowrap"
-                  style={{ color: "#6b7280" }}
-                >
-                  {range}
-                </span>
-              ) : null}
-            </div>
-            {entry.details.trim() ? (
-              <p
-                className="mt-1 text-justify text-[12px] leading-relaxed"
-                style={{ color: "#374151" }}
-              >
-                {entry.details}
-              </p>
-            ) : null}
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-function LeadershipEntries({ entries }: { entries: LeadershipEntry[] }) {
-  return (
-    <div className="flex flex-col gap-3.5">
-      {entries.map((entry) => {
-        const range = formatDateRange(
-          entry.startDate,
-          entry.endDate,
-          entry.current
-        )
-        const bullets = entry.bullets.filter((b) => b.trim())
-        return (
-          <div key={entry.id}>
-            <div className="flex items-baseline justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <h3
-                  className="text-[13.5px] leading-snug font-bold"
-                  style={{ color: "#111827" }}
-                >
-                  {entry.role || entry.organization}
-                </h3>
-                <p className="text-[12px]" style={{ color: "#4b5563" }}>
-                  {joinNonEmpty([entry.organization, entry.location], " - ")}
-                </p>
-              </div>
-              {range ? (
-                <span
-                  className="shrink-0 text-[11px] whitespace-nowrap"
-                  style={{ color: "#6b7280" }}
-                >
-                  {range}
-                </span>
-              ) : null}
-            </div>
-            {bullets.length > 0 ? (
-              <ul
-                className="mt-1.5 list-disc space-y-0.5 pl-4 text-justify text-[12.5px] leading-relaxed"
-                style={{ color: "#1f2937" }}
-              >
-                {bullets.map((bullet, index) => (
-                  <li key={index} className="text-justify">
-                    {bullet}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-function OtherEntries({ groups }: { groups: OtherGroup[] }) {
-  return (
-    <div
-      className="flex flex-col gap-1.5 text-[12.5px] leading-relaxed"
-      style={{ color: "#1f2937" }}
-    >
-      {groups.map((group) => {
-        const values = group.values.map((value) => value.trim()).filter(Boolean)
-        if (values.length === 0) return null
-        return (
-          <p key={group.id}>
-            {group.label.trim() ? (
-              <span className="font-bold" style={{ color: "#111827" }}>
-                {group.label}:{" "}
-              </span>
-            ) : null}
-            {values.join(", ")}
-          </p>
-        )
-      })}
-    </div>
-  )
-}
-
-function ProjectEntries({ entries }: { entries: ProjectEntry[] }) {
-  return (
-    <div className="flex flex-col gap-3">
-      {entries.map((entry) => {
-        const bullets = entry.bullets.filter((b) => b.trim())
-        return (
-          <div key={entry.id}>
-            <div className="flex flex-wrap items-baseline gap-x-3">
-              <h3
-                className="text-[13px] font-bold"
-                style={{ color: "#111827" }}
-              >
-                {entry.name}
-              </h3>
-              {entry.link.trim() ? (
-                <span className="text-[11px]" style={{ color: "#4b5563" }}>
-                  {entry.link}
-                </span>
-              ) : null}
-              {entry.techStack.trim() ? (
-                <span className="text-[11px]" style={{ color: "#6b7280" }}>
-                  {entry.techStack}
-                </span>
-              ) : null}
-            </div>
-            {entry.description.trim() ? (
-              <p
-                className="mt-0.5 text-justify text-[12px] leading-relaxed"
-                style={{ color: "#374151" }}
-              >
-                {entry.description}
-              </p>
-            ) : null}
-            {bullets.length > 0 ? (
-              <ul
-                className="mt-1 list-disc space-y-0.5 pl-4 text-justify text-[12px] leading-relaxed"
-                style={{ color: "#1f2937" }}
-              >
-                {bullets.map((bullet, index) => (
-                  <li key={index} className="text-justify">
-                    {bullet}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-function Template({ state }: { state: ResumeState }) {
-  const data = state.data
-  const variant = state.config.template as Variant
-  const accent = ACCENT_MAP[state.config.accent]?.color ?? "#334155"
-
-  const order = state.config.sectionOrder.filter(
-    (key) => key !== "personal" && hasContent(key, data)
-  )
-
-  const renderSection = (key: SectionKey) => {
-    switch (key) {
-      case "summary":
-        return (
-          <p
-            className="text-justify text-[12.5px] leading-relaxed"
-            style={{ color: "#1f2937" }}
-          >
-            {data.summary}
-          </p>
-        )
-      case "work":
-        return <WorkEntries entries={data.work} />
-      case "education":
-        return <EducationEntries entries={data.education} />
-      case "projects":
-        return <ProjectEntries entries={data.projects} />
-      case "leadership":
-        return <LeadershipEntries entries={data.leadership} />
-      case "other":
-        return <OtherEntries groups={data.other} />
-      default:
-        return null
-    }
-  }
-
-  const header = (
-    <header className="mb-6">
-      <div className={variant === "classic" ? "" : "text-center"}>
-        <h1
-          className="text-[27px] leading-tight font-bold"
-          style={{
-            color: "#111827",
-            fontFamily:
-              variant === "classic" ? "var(--font-heading)" : undefined,
-          }}
-        >
-          {data.personal.fullName}
-        </h1>
-        <p
-          className="mt-1 text-[14px] font-bold"
-          style={{
-            color: accent,
-            fontFamily:
-              variant === "classic" ? "var(--font-heading)" : undefined,
-          }}
-        >
-          {data.personal.jobTitle}
-        </p>
-        <div className={variant === "classic" ? "mt-1" : ""}>
-          <ContactLine data={data.personal} variant={variant} />
-        </div>
+        ) : null}
       </div>
-    </header>
+      {entry.subtitle || entry.link ? (
+        <p
+          style={{
+            color: MUTED,
+            fontSize: pt(9.2),
+            fontStyle: classic ? "italic" : undefined,
+          }}
+        >
+          {entry.subtitle}
+          {entry.subtitle && entry.link ? "  |  " : ""}
+          {entry.link ? <span style={{ color: accent }}>{entry.link.text}</span> : null}
+        </p>
+      ) : null}
+      {entry.text ? <p style={{ marginTop: pt(2) }}>{entry.text}</p> : null}
+      {entry.bullets.map((bullet, i) => (
+        <div key={i} className="flex" style={{ marginTop: pt(2) }}>
+          <span className="shrink-0" style={{ width: pt(11), color: accent }}>
+            {"•"}
+          </span>
+          <span className="min-w-0 flex-1">{bullet}</span>
+        </div>
+      ))}
+    </div>
   )
+}
 
+function Section({
+  section,
+  accent,
+  classic,
+}: {
+  section: OutlineSection
+  accent: string
+  classic: boolean
+}) {
+  return (
+    <section style={{ marginBottom: pt(12) }}>
+      <h2
+        className="font-bold uppercase"
+        style={{
+          color: accent,
+          fontSize: pt(classic ? 11 : 9.5),
+          letterSpacing: pt(classic ? 0.6 : 1.2),
+          marginBottom: pt(6),
+          paddingBottom: pt(3),
+          borderBottom: `${pt(classic ? 0.6 : 1.4)} solid ${classic ? "#cbd5e1" : accent}`,
+        }}
+      >
+        {section.title}
+      </h2>
+      {section.paragraph ? <p>{section.paragraph}</p> : null}
+      {section.entries.map((entry, i) => (
+        <Entry key={i} entry={entry} accent={accent} classic={classic} />
+      ))}
+      {section.groups.map((group, i) => (
+        <p key={i} style={{ marginBottom: pt(2.5) }}>
+          {group.label ? (
+            <span className="font-bold" style={{ color: INK }}>
+              {group.label}:{" "}
+            </span>
+          ) : null}
+          {group.values}
+        </p>
+      ))}
+    </section>
+  )
+}
+
+function Sheet({ outline }: { outline: ResumeOutline }) {
+  const classic = outline.template === "classic"
+  const { accent } = outline
   return (
     <div
       className="bg-white"
       style={{
         width: PAGE_WIDTH,
         minHeight: PAGE_HEIGHT,
-        padding: "52px 60px",
-        position: "relative",
-        color: "#1f2937",
-        fontFamily:
-          variant === "classic" ? "var(--font-heading)" : "var(--font-sans)",
+        padding: `${pt(42)} ${pt(46)} ${pt(48)}`,
+        color: BODY,
+        fontSize: pt(classic ? 10.5 : 10),
+        lineHeight: 1.42,
+        fontFamily: classic
+          ? '"Times New Roman", Times, serif'
+          : 'Helvetica, Arial, "Liberation Sans", sans-serif',
       }}
     >
-      {header}
-      {order.map((key) => (
-        <section key={key} className="mb-5 last:mb-0">
-          <SectionHeading
-            title={titleFor(key)}
-            variant={variant}
-            accent={accent}
-          />
-          {renderSection(key)}
-        </section>
+      <header
+        className={classic ? "" : "text-center"}
+        style={{
+          marginBottom: pt(16),
+          ...(classic
+            ? { borderBottom: `${pt(1.2)} solid ${INK}`, paddingBottom: pt(10) }
+            : {}),
+        }}
+      >
+        <h1
+          className="leading-tight font-bold"
+          style={{ color: INK, fontSize: pt(classic ? 25 : 23) }}
+        >
+          {outline.name || "Your Name"}
+        </h1>
+        {outline.jobTitle ? (
+          <p
+            style={{
+              color: accent,
+              fontSize: pt(12),
+              marginTop: pt(3),
+              fontStyle: classic ? "italic" : undefined,
+            }}
+          >
+            {outline.jobTitle}
+          </p>
+        ) : null}
+        {outline.contacts.length ? (
+          <p style={{ color: MUTED, fontSize: pt(8.8), marginTop: pt(6) }}>
+            {outline.contacts.map((c) => c.text).join("  |  ")}
+          </p>
+        ) : null}
+      </header>
+      {outline.sections.map((section) => (
+        <Section key={section.key} section={section} accent={accent} classic={classic} />
       ))}
     </div>
   )
 }
 
-function titleFor(key: SectionKey): string {
-  return SECTIONS[key].label
-}
-
-function ResumePreview({ state }: { state: ResumeState }) {
+export function ResumePreview({ state }: { state: ResumeState }) {
   const containerRef = React.useRef<HTMLDivElement>(null)
   const pageRef = React.useRef<HTMLDivElement>(null)
   const [scale, setScale] = React.useState(0.5)
   const [pageHeight, setPageHeight] = React.useState(PAGE_HEIGHT)
+  const outline = React.useMemo(() => buildOutline(state), [state])
 
+  // ResizeObserver (not window resize) so the preview rescales when its
+  // panel is shown again on mobile or the sidebar changes width.
   React.useLayoutEffect(() => {
-    const measure = () => {
-      if (containerRef.current) {
-        const width = containerRef.current.getBoundingClientRect().width
-        setScale(Math.max(0.3, Math.min(1, (width - 48) / PAGE_WIDTH)))
-      }
-    }
-    measure()
-    window.addEventListener("resize", measure)
-    return () => window.removeEventListener("resize", measure)
-  }, [])
-
-  React.useLayoutEffect(() => {
-    if (!pageRef.current) return
+    const container = containerRef.current
+    const page = pageRef.current
+    if (!container || !page) return
     const update = () => {
-      if (pageRef.current) setPageHeight(pageRef.current.offsetHeight)
+      const width = container.clientWidth
+      if (width > 0) setScale(Math.min(1, (width - 32) / PAGE_WIDTH))
+      setPageHeight(page.offsetHeight)
     }
     update()
     const observer = new ResizeObserver(update)
-    observer.observe(pageRef.current)
+    observer.observe(container)
+    observer.observe(page)
     return () => observer.disconnect()
-  }, [state])
+  }, [])
+
+  // offsetHeight includes the 2px border on each side.
+  const breaks = Math.max(0, Math.ceil((pageHeight - 4) / PAGE_HEIGHT) - 1)
 
   return (
-    <div
-      ref={containerRef}
-      className="flex justify-center overflow-hidden px-4 py-6"
-    >
+    <div ref={containerRef} className="flex justify-center px-4 py-5">
       <div
         style={{ width: PAGE_WIDTH * scale, height: pageHeight * scale }}
         className="relative shrink-0"
       >
         <div
           ref={pageRef}
-          className="absolute top-0 left-0 origin-top-left overflow-hidden border-2 border-foreground shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]"
+          className="absolute top-0 left-0 origin-top-left border-2 border-foreground shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]"
           style={{ width: PAGE_WIDTH, transform: `scale(${scale})` }}
         >
-          <Template state={state} />
+          <Sheet outline={outline} />
+          {Array.from({ length: breaks }, (_, i) => (
+            <div
+              key={i}
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-red-400"
+              style={{ top: PAGE_HEIGHT * (i + 1) }}
+            >
+              <span className="absolute right-2 -top-7 bg-red-50 px-2 py-0.5 text-base font-semibold text-red-600">
+                Page {i + 2} starts here
+              </span>
+            </div>
+          ))}
         </div>
       </div>
     </div>
   )
 }
-
-export { ResumePreview }

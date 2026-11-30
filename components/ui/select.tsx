@@ -17,7 +17,7 @@ const SelectTrigger = React.forwardRef<
   <BaseSelect.Trigger
     ref={ref}
     className={cn(
-      "flex h-10 w-full items-center justify-between border-2 border-foreground bg-background px-3 py-2 text-sm font-bold tracking-wide uppercase shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all focus:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] focus:ring-3 focus:ring-ring/50 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
+      "flex h-10 w-full items-center justify-between border-2 border-foreground bg-background px-3 py-2 text-sm font-semibold shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all focus:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] focus:ring-3 focus:ring-ring/50 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
       className
     )}
     {...props}
@@ -99,7 +99,7 @@ const SelectLabel = React.forwardRef<
   <BaseSelect.GroupLabel
     ref={ref}
     className={cn(
-      "py-1.5 pr-2 pl-8 text-xs font-bold tracking-wide text-muted-foreground uppercase",
+      "py-1.5 pr-2 pl-8 text-xs font-semibold text-muted-foreground",
       className
     )}
     {...props}

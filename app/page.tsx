@@ -2,188 +2,205 @@
 
 import * as React from "react"
 import Link from "next/link"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { ArrowUpRight } from "lucide-react"
+
+import { AppHeader } from "@/components/app-header"
 import { Footer } from "@/components/footer"
+import { HeroSheet } from "@/components/home/hero-sheet"
 import {
-  CvBuilderIcon,
   AnalyzerIcon,
-  DetectorIcon,
   CitationIcon,
+  CvBuilderIcon,
+  DetectorIcon,
   PdfIcon,
 } from "@/components/tool-icons"
+import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
-const allTools = [
+type Category = "Work" | "Academic" | "Others"
+
+const TOOLS: {
+  href: string | null
+  icon: React.ComponentType<{ className?: string }>
+  title: string
+  description: string
+  tags: string[]
+  category: Category
+}[] = [
   {
     href: "/builder",
     icon: CvBuilderIcon,
     title: "CV Builder",
-    description:
-      "Create professional resumes with multiple templates and real-time preview.",
+    description: "Fill in a form, watch your resume take shape, then download it.",
+    tags: ["PDF", "Word", "Plain text"],
+    category: "Work",
   },
   {
     href: "/analyzer",
     icon: AnalyzerIcon,
     title: "Resume Analyzer",
-    description:
-      "Analyze your resume for ATS compatibility and get improvement suggestions.",
+    description: "Upload a resume to get an ATS score, missing keywords and rewrites.",
+    tags: ["ATS score", "PDF report"],
+    category: "Work",
   },
   {
     href: "/tools",
     icon: DetectorIcon,
-    title: "AI Tools",
-    description:
-      "AI word detector, paraphraser, essay writer, grammar checker, and summarizer in one place.",
+    title: "Writing tools",
+    description: "Detect AI text, paraphrase, write essays, fix grammar and summarize.",
+    tags: ["5 tools", "Word export"],
+    category: "Academic",
   },
   {
-    href: "#",
+    href: null,
     icon: CitationIcon,
     title: "Citation Generator",
-    description: "Generate citations in various formats easily.",
+    description: "Cite books, articles and websites in APA, MLA and more.",
+    tags: [],
+    category: "Academic",
   },
   {
-    href: "#",
+    href: null,
     icon: PdfIcon,
     title: "PDF Converter",
-    description: "Convert files to and from PDF format.",
+    description: "Turn documents into PDFs and back again.",
+    tags: [],
+    category: "Others",
   },
 ]
 
-const categories = [
-  {
-    title: "All",
-    tools: allTools,
-  },
-  {
-    title: "Work",
-    tools: allTools.filter((t) =>
-      ["CV Builder", "Resume Analyzer", "AI Tools"].includes(t.title)
-    ),
-  },
-  {
-    title: "Academic",
-    tools: allTools.filter((t) =>
-      ["Citation Generator"].includes(t.title)
-    ),
-  },
-  {
-    title: "Others",
-    tools: allTools.filter((t) =>
-      ["PDF Converter"].includes(t.title)
-    ),
-  },
-]
+const FILTERS = ["All", "Work", "Academic", "Others"] as const
 
 export default function Home() {
-  const [selectedTool, setSelectedTool] = React.useState<string | null>(null)
-  const [activeCategory, setActiveCategory] = React.useState("All")
-  const visibleTools =
-    categories.find((c) => c.title === activeCategory)?.tools ?? allTools
+  const [filter, setFilter] = React.useState<(typeof FILTERS)[number]>("All")
+  const visible =
+    filter === "All" ? TOOLS : TOOLS.filter((t) => t.category === filter)
 
   return (
     <div className="paper-grid flex min-h-svh flex-col">
-      <div className="sticky top-0 z-40 border-b border-foreground/20 bg-white/50 shadow-[0_8px_32px_0_rgba(0,0,0,0.08)] backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-4 sm:px-6 lg:px-8">
-          <div>
-            <h1 className="font-heading text-xl font-bold tracking-tight uppercase sm:text-2xl text-shadow-3d">
-              Workflow
-            </h1>
-            <p className="text-xs text-muted-foreground sm:text-sm">
-              A setup of tools for efficient workflows
+      <AppHeader title="Workflow" subtitle="Free tools for resumes and writing" />
+
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-10 pb-16 sm:px-6 sm:pt-14 lg:px-8">
+        <section className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_420px]">
+          <div className="max-w-2xl">
+            <h2 className="font-heading text-[2.4rem] leading-[1.02] font-extrabold tracking-tight text-balance sm:text-6xl">
+              Get your resume ready to send.
+            </h2>
+            <p className="mt-4 max-w-xl text-base text-pretty text-muted-foreground sm:text-lg">
+              Build a CV, check how applicant tracking systems read it, and
+              tidy up the writing around it. Free, with nothing to install.
             </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="mb-10 text-center">
-          <h2 className="font-heading text-2xl font-bold tracking-tight uppercase sm:text-3xl animate-fade-in-up">
-            Every tool you need, in one place
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground sm:text-base animate-fade-in-up animation-delay-100">
-            All tools are 100% FREE and easy to use!
-          </p>
-        </div>
-
-        <div className="mb-8 flex flex-wrap justify-center gap-2">
-          {categories.map((cat) => (
-            <button
-              key={cat.title}
-              onClick={() => setActiveCategory(cat.title)}
-              className={`border-2 border-foreground px-4 py-2 text-sm font-bold tracking-wide uppercase shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] ${
-                activeCategory === cat.title
-                  ? "bg-foreground text-background"
-                  : "bg-background"
-              }`}
-            >
-              {cat.title}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleTools.map((tool, index) => {
-            const inner = (
-              <>
-                <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-secondary/5 opacity-0 transition-opacity group-hover:opacity-100" />
-
-                <div className="relative flex items-start gap-4">
-                  <tool.icon className="size-12 shrink-0 grayscale transition-transform group-hover:scale-110" />
-                  <div className="flex-1">
-                    <h3 className="font-heading text-lg font-bold tracking-wide uppercase">
-                      {tool.title}
-                    </h3>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {tool.description}
-                    </p>
-                  </div>
-                </div>
-              </>
-            )
-            const className =
-              "group relative flex flex-col border-2 border-foreground bg-card p-5 text-left shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] animate-fade-in-up"
-            const style = { animationDelay: `${(index + 2) * 50}ms` }
-            return tool.href === "#" ? (
-              <button
-                key={tool.title}
-                type="button"
-                onClick={() => setSelectedTool(tool.title)}
-                className={className}
-                style={style}
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/builder"
+                className={cn(buttonVariants({ variant: "highlight", size: "lg" }))}
               >
-                {inner}
-              </button>
-            ) : (
-              <Link key={tool.title} href={tool.href} className={className} style={style}>
-                {inner}
+                Build my resume
               </Link>
-            )
-          })}
-        </div>
-      </div>
+              <Link
+                href="/analyzer"
+                className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
+              >
+                Check an existing resume
+              </Link>
+            </div>
+          </div>
+          <HeroSheet />
+        </section>
 
-      <Dialog
-        open={selectedTool !== null}
-        onOpenChange={(open) => {
-          if (!open) setSelectedTool(null)
-        }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{selectedTool}</DialogTitle>
-            <DialogDescription>
-              This tool is yet to be uploaded. Please check back later!
-            </DialogDescription>
-          </DialogHeader>
-        </DialogContent>
-      </Dialog>
+        <section className="mt-16" aria-labelledby="tools-heading">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <h2 id="tools-heading" className="font-heading text-2xl font-bold">
+              All tools
+            </h2>
+            <div
+              role="tablist"
+              aria-label="Filter tools"
+              className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
+            >
+              {FILTERS.map((item) => (
+                <button
+                  key={item}
+                  role="tab"
+                  aria-selected={filter === item}
+                  onClick={() => setFilter(item)}
+                  className={cn(
+                    "h-9 shrink-0 border-2 border-foreground px-4 text-sm font-semibold transition-all",
+                    filter === item
+                      ? "bg-foreground text-background"
+                      : "bg-background shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:bg-muted"
+                  )}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {visible.map((tool) => (
+              <li key={tool.title}>
+                <ToolCard {...tool} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
 
       <Footer />
     </div>
+  )
+}
+
+function ToolCard({
+  href,
+  icon: Icon,
+  title,
+  description,
+  tags,
+}: (typeof TOOLS)[number]) {
+  const body = (
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <Icon className="size-12 shrink-0" />
+        {href ? (
+          <ArrowUpRight className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        ) : (
+          <span className="border-2 border-dashed border-foreground/40 px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+            Coming soon
+          </span>
+        )}
+      </div>
+      <h3 className="font-heading mt-4 text-xl font-bold">{title}</h3>
+      <p className="mt-1 text-sm text-pretty text-muted-foreground">{description}</p>
+      {tags.length ? (
+        <ul className="mt-auto flex flex-wrap gap-1.5 pt-4">
+          {tags.map((tag) => (
+            <li key={tag} className="bg-muted px-2 py-0.5 text-xs font-medium">
+              {tag}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  )
+
+  const base = "group flex h-full flex-col border-2 border-foreground bg-card p-5"
+  if (!href)
+    return (
+      <div className={cn(base, "border-dashed bg-card/70")} aria-disabled>
+        {body}
+      </div>
+    )
+  return (
+    <Link
+      href={href}
+      className={cn(
+        base,
+        "shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[7px_7px_0px_0px_rgba(0,0,0,1)] active:translate-x-[3px] active:translate-y-[3px] active:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      )}
+    >
+      {body}
+    </Link>
   )
 }

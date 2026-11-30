@@ -22,7 +22,7 @@ export function formatDateRange(
 ): string {
   const startText = formatMonthYear(start)
   const endText = current ? "Present" : formatMonthYear(end)
-  if (startText && endText) return `${startText} - ${endText}`
+  if (startText && endText) return `${startText} – ${endText}`
   return startText || endText || ""
 }
 
