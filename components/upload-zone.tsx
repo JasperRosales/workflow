@@ -4,7 +4,6 @@ import * as React from "react"
 import { FileText, FileType, CloudUpload, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024
 
@@ -115,26 +114,24 @@ export function UploadZone({
           onDrop={handleDrop}
           disabled={disabled}
           className={cn(
-            "flex w-full flex-col items-center justify-center gap-3 border-2 border-dashed border-foreground bg-card px-6 py-10 text-center transition-all outline-none hover:border-primary/60 hover:bg-muted/40 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50",
+            "flex w-full flex-col items-center justify-center gap-3 border-2 border-dashed border-foreground bg-card px-6 py-8 text-center transition-all outline-none hover:border-primary/60 hover:bg-muted/40 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50",
             isDragging && "border-primary bg-muted/40",
             disabled && "pointer-events-none opacity-60"
           )}
         >
-          <div className="flex size-12 items-center justify-center border-2 border-foreground bg-primary/10 text-primary">
+          <div className="flex size-12 items-center justify-center border-2 border-foreground bg-highlight">
             <CloudUpload className="size-6" />
           </div>
           <div>
-            <p className="text-sm font-bold">
-              Drag &amp; drop your resume, or{" "}
-              <span className="text-primary">browse</span>
+            <p className="text-sm font-semibold">
+              Choose your resume
+              <span className="hidden font-normal text-muted-foreground sm:inline">
+                {" "}or drop it here
+              </span>
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              PDF or DOCX - up to 10 MB
+              PDF or Word (.docx), up to 10 MB
             </p>
-          </div>
-          <div className="flex gap-2">
-            <Badge variant="outline">PDF</Badge>
-            <Badge variant="outline">DOCX</Badge>
           </div>
         </button>
       )}

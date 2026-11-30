@@ -82,7 +82,7 @@ export function LeadershipSection({
                   }
                 />
               </Field>
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground select-none">
+              <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-muted-foreground select-none">
                 <Checkbox
                   checked={entry.current}
                   onCheckedChange={(checked) =>
@@ -93,7 +93,7 @@ export function LeadershipSection({
               </label>
             </div>
             <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
-              <span className="text-xs leading-none font-bold tracking-wide text-muted-foreground uppercase">
+              <span className="text-sm leading-none font-semibold text-foreground">
                 Achievements
               </span>
               <BulletsEditor
@@ -142,7 +142,7 @@ export function OtherSection({
               onChange={(label) => updateGroup(group.id, { label })}
             />
             <div className="flex min-w-0 flex-col gap-1.5">
-              <span className="text-xs leading-none font-bold tracking-wide text-muted-foreground uppercase">
+              <span className="text-sm leading-none font-semibold text-foreground">
                 Values
               </span>
               <BulletsEditor
@@ -215,7 +215,7 @@ export function ProjectsSection({
               onChange={(description) => updateEntry(entry.id, { description })}
             />
             <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
-              <span className="text-xs leading-none font-bold tracking-wide text-muted-foreground uppercase">
+              <span className="text-sm leading-none font-semibold text-foreground">
                 Highlights
               </span>
               <BulletsEditor

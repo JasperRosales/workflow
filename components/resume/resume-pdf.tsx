@@ -1,353 +1,198 @@
 "use client"
 
-import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer"
+import {
+  Document,
+  Link,
+  Page,
+  StyleSheet,
+  Text,
+  View,
+} from "@react-pdf/renderer"
 
-import { ACCENT_MAP } from "@/lib/constants"
-import { formatDateRange, joinNonEmpty } from "@/lib/format"
 import type {
-  EducationEntry,
-  LeadershipEntry,
-  OtherGroup,
-  ProjectEntry,
-  ResumeData,
-  ResumeState,
-  SectionKey,
-  WorkEntry,
-} from "@/lib/types"
+  ContactItem,
+  OutlineEntry,
+  OutlineSection,
+  ResumeOutline,
+} from "@/lib/resume-outline"
 
-type Variant = "modern" | "classic"
+const INK = "#111827"
+const BODY = "#1f2937"
+const MUTED = "#4b5563"
+const FAINT = "#6b7280"
 
-function hasContent(key: SectionKey, data: ResumeData): boolean {
-  switch (key) {
-    case "summary":
-      return data.summary.trim().length > 0
-    case "work":
-      return data.work.some((e) => e.company.trim() || e.position.trim())
-    case "education":
-      return data.education.some((e) => e.school.trim() || e.degree.trim())
-    case "projects":
-      return data.projects.some((e) => e.name.trim())
-    case "leadership":
-      return data.leadership.some((e) => e.organization.trim() || e.role.trim())
-    case "other":
-      return data.other.some((group) =>
-        group.values.some((value) => value.trim())
-      )
-    default:
-      return true
-  }
-}
-
-const TITLES: Record<SectionKey, string> = {
-  personal: "Personal Details",
-  summary: "Professional Summary",
-  work: "Work Experience",
-  education: "Education",
-  projects: "Projects",
-  leadership: "Leadership",
-  other: "Other",
-}
-
-function createStyles(variant: Variant, accent: string) {
-  const serif = variant === "classic"
+function createStyles(classic: boolean, accent: string) {
+  const regular = classic ? "Times-Roman" : "Helvetica"
+  const bold = classic ? "Times-Bold" : "Helvetica-Bold"
+  const italic = classic ? "Times-Italic" : "Helvetica-Oblique"
   return StyleSheet.create({
     page: {
-      padding: 40,
-      fontSize: 10,
-      lineHeight: 1.4,
-      color: "#1f2937",
-      fontFamily: serif ? "Times-Roman" : "Helvetica",
+      paddingTop: 42,
+      paddingBottom: 48,
+      paddingHorizontal: 46,
+      fontSize: classic ? 10.5 : 10,
+      lineHeight: 1.42,
+      color: BODY,
+      fontFamily: regular,
     },
     header: {
-      marginBottom: 18,
-      ...(variant === "classic" ? {} : { alignItems: "center" }),
+      marginBottom: 16,
+      alignItems: classic ? "flex-start" : "center",
+      ...(classic
+        ? { borderBottomWidth: 1.2, borderBottomColor: INK, paddingBottom: 10 }
+        : {}),
     },
-    name: {
-      fontSize: 24,
-      fontWeight: "bold",
-      color: "#111827",
-      fontFamily: serif ? "Times-Roman" : "Helvetica",
-    },
-    title: {
-      marginTop: 16,
-      fontSize: 12.5,
-      fontWeight: "medium",
-      color: accent,
-      fontFamily: serif ? "Times-Roman" : "Helvetica",
-    },
-    contact: {
+    // react-pdf resolves the page lineHeight to points, so large text needs its own.
+    name: { fontSize: classic ? 25 : 23, lineHeight: 1.15, fontFamily: bold, color: INK },
+    title: { marginTop: 3, fontSize: 12, lineHeight: 1.3, color: accent, fontFamily: classic ? italic : regular },
+    contactRow: {
       marginTop: 6,
-      fontSize: 8.5,
-      color: "#4b5563",
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: classic ? "flex-start" : "center",
     },
-    section: {
-      marginBottom: 14,
-    },
+    contact: { fontSize: 8.8, color: MUTED, textDecoration: "none" },
+    sep: { fontSize: 8.8, color: "#9ca3af", marginHorizontal: 5 },
+    section: { marginBottom: 12 },
     sectionTitle: {
-      fontSize: 9.5,
-      fontWeight: "bold",
+      fontSize: classic ? 11 : 9.5,
+      lineHeight: 1.3,
+      fontFamily: bold,
       color: accent,
       textTransform: "uppercase",
-      letterSpacing: 1.1,
+      letterSpacing: classic ? 0.6 : 1.2,
       marginBottom: 6,
-      borderBottomWidth: variant === "modern" ? 1.5 : 0.6,
-      borderBottomColor: variant === "modern" ? accent : "#cbd5e1",
       paddingBottom: 3,
+      borderBottomWidth: classic ? 0.6 : 1.4,
+      borderBottomColor: classic ? "#cbd5e1" : accent,
     },
-    row: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "baseline",
-    },
-    entryTitle: {
-      fontSize: 10.5,
-      fontWeight: "bold",
-      color: "#111827",
-    },
-    entrySub: {
-      fontSize: 9.2,
-      color: "#4b5563",
-      marginTop: 1,
-    },
-    dates: {
-      fontSize: 8.5,
-      color: "#6b7280",
-    },
-    bullets: {
-      marginTop: 3,
-    },
-    bullet: {
-      fontSize: 9.5,
-      color: "#1f2937",
-      marginBottom: 1.5,
-      textAlign: "justify",
-    },
-    paragraph: {
-      fontSize: 9.5,
-      color: "#1f2937",
-      textAlign: "justify",
-    },
-    otherRow: {
-      fontSize: 9.5,
-      color: "#1f2937",
-      marginBottom: 2,
-    },
-    otherLabel: {
-      fontWeight: "bold",
-      color: "#111827",
+    entry: { marginBottom: 8 },
+    row: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
+    entryTitle: { fontSize: classic ? 11 : 10.5, lineHeight: 1.35, fontFamily: bold, color: INK },
+    entrySub: { fontSize: 9.2, color: MUTED, marginTop: 1, fontFamily: classic ? italic : regular },
+    dates: { fontSize: 8.8, color: FAINT, paddingLeft: 10, paddingTop: 1 },
+    link: { color: accent, textDecoration: "none" },
+    paragraph: { color: BODY, marginTop: 2 },
+    bulletRow: { flexDirection: "row", marginTop: 2 },
+    bulletDot: { width: 11, color: accent },
+    bulletText: { flex: 1, color: BODY },
+    group: { marginBottom: 2.5 },
+    groupLabel: { fontFamily: bold, color: INK },
+    footer: {
+      position: "absolute",
+      bottom: 22,
+      right: 46,
+      fontSize: 7.5,
+      color: "#9ca3af",
     },
   })
 }
 
-function SectionTitle({
-  title,
-  styles,
-}: {
-  title: string
-  styles: ReturnType<typeof createStyles>
-}) {
-  return <Text style={styles.sectionTitle}>{title}</Text>
+type Styles = ReturnType<typeof createStyles>
+
+function ContactRow({ items, styles }: { items: ContactItem[]; styles: Styles }) {
+  return (
+    <View style={styles.contactRow}>
+      {items.map((item, i) => (
+        <View key={item.text} style={{ flexDirection: "row" }}>
+          {i > 0 ? <Text style={styles.sep}>|</Text> : null}
+          {item.href ? (
+            <Link src={item.href} style={styles.contact}>
+              {item.text}
+            </Link>
+          ) : (
+            <Text style={styles.contact}>{item.text}</Text>
+          )}
+        </View>
+      ))}
+    </View>
+  )
 }
 
-export function ResumePdf({ state }: { state: ResumeState }) {
-  const data = state.data
-  const variant = state.config.template as Variant
-  const accent = ACCENT_MAP[state.config.accent]?.color ?? "#334155"
-  const styles = createStyles(variant, accent)
-
-  const order = state.config.sectionOrder.filter(
-    (key) => key !== "personal" && hasContent(key, data)
+function Entry({ entry, styles }: { entry: OutlineEntry; styles: Styles }) {
+  return (
+    <View style={styles.entry}>
+      {/* Keep the heading lines together; long bullet lists may still break. */}
+      <View wrap={false} minPresenceAhead={28}>
+        <View style={styles.row}>
+          <Text style={[styles.entryTitle, { flex: 1 }]}>{entry.title}</Text>
+          {entry.dates ? <Text style={styles.dates}>{entry.dates}</Text> : null}
+        </View>
+        {entry.subtitle || entry.link ? (
+          <Text style={styles.entrySub}>
+            {entry.subtitle}
+            {entry.subtitle && entry.link ? "  |  " : ""}
+            {entry.link ? (
+              <Link src={entry.link.href ?? entry.link.text} style={styles.link}>
+                {entry.link.text}
+              </Link>
+            ) : null}
+          </Text>
+        ) : null}
+      </View>
+      {entry.text ? <Text style={styles.paragraph}>{entry.text}</Text> : null}
+      {entry.bullets.map((bullet, i) => (
+        <View key={i} style={styles.bulletRow} wrap={false}>
+          <Text style={styles.bulletDot}>{"•"}</Text>
+          <Text style={styles.bulletText}>{bullet}</Text>
+        </View>
+      ))}
+    </View>
   )
+}
 
-  const contactParts = joinNonEmpty(
-    [
-      data.personal.email,
-      data.personal.phone,
-      data.personal.location,
-      data.personal.website,
-    ],
-    variant === "classic" ? "  |  " : "  -  "
-  )
-
-  const renderSection = (key: SectionKey) => {
-    switch (key) {
-      case "summary":
-        return <Text style={styles.paragraph}>{data.summary}</Text>
-      case "work":
-        return renderWork(data.work)
-      case "education":
-        return renderEducation(data.education)
-      case "projects":
-        return renderProjects(data.projects)
-      case "leadership":
-        return renderLeadership(data.leadership)
-      case "other":
-        return renderOther(data.other)
-      default:
-        return null
-    }
-  }
-
-  const renderWork = (entries: WorkEntry[]) =>
-    entries.map((entry) => {
-      const range = formatDateRange(
-        entry.startDate,
-        entry.endDate,
-        entry.current
-      )
-      const bullets = entry.bullets.filter((b) => b.trim())
-      return (
-        <View key={entry.id} style={{ marginBottom: 9 }} wrap={false}>
-          <View style={styles.row}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={styles.entryTitle}>
-                {entry.position || entry.company}
-              </Text>
-              <Text style={styles.entrySub}>
-                {joinNonEmpty([entry.company, entry.location], " - ")}
-              </Text>
-            </View>
-            {range ? <Text style={styles.dates}>{range}</Text> : null}
-          </View>
-          {bullets.length > 0 ? (
-            <View style={styles.bullets}>
-              {bullets.map((bullet, index) => (
-                <Text key={index} style={styles.bullet}>
-                  {"\u2022  "}
-                  {bullet}
-                </Text>
-              ))}
-            </View>
-          ) : null}
-        </View>
-      )
-    })
-
-  const renderEducation = (entries: EducationEntry[]) =>
-    entries.map((entry) => {
-      const range = formatDateRange(
-        entry.startDate,
-        entry.endDate,
-        entry.current
-      )
-      const title = joinNonEmpty([entry.degree, entry.fieldOfStudy], " - ")
-      return (
-        <View key={entry.id} style={{ marginBottom: 8 }} wrap={false}>
-          <View style={styles.row}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={styles.entryTitle}>{entry.school || title}</Text>
-              {title ? (
-                <Text style={styles.entrySub}>
-                  {title}
-                  {entry.location ? ` - ${entry.location}` : ""}
-                </Text>
-              ) : null}
-            </View>
-            {range ? <Text style={styles.dates}>{range}</Text> : null}
-          </View>
-          {entry.details.trim() ? (
-            <Text style={styles.paragraph}>{entry.details}</Text>
-          ) : null}
-        </View>
-      )
-    })
-
-  const renderLeadership = (entries: LeadershipEntry[]) =>
-    entries.map((entry) => {
-      const range = formatDateRange(
-        entry.startDate,
-        entry.endDate,
-        entry.current
-      )
-      const bullets = entry.bullets.filter((b) => b.trim())
-      return (
-        <View key={entry.id} style={{ marginBottom: 9 }} wrap={false}>
-          <View style={styles.row}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={styles.entryTitle}>
-                {entry.role || entry.organization}
-              </Text>
-              <Text style={styles.entrySub}>
-                {joinNonEmpty([entry.organization, entry.location], " - ")}
-              </Text>
-            </View>
-            {range ? <Text style={styles.dates}>{range}</Text> : null}
-          </View>
-          {bullets.length > 0 ? (
-            <View style={styles.bullets}>
-              {bullets.map((bullet, index) => (
-                <Text key={index} style={styles.bullet}>
-                  {"\u2022  "}
-                  {bullet}
-                </Text>
-              ))}
-            </View>
-          ) : null}
-        </View>
-      )
-    })
-
-  const renderOther = (groups: OtherGroup[]) =>
-    groups
-      .filter((group) => group.values.some((value) => value.trim()))
-      .map((group) => (
-        <Text key={group.id} style={styles.otherRow}>
-          {group.label.trim() ? (
-            <Text style={styles.otherLabel}>{`${group.label}: `}</Text>
-          ) : null}
-          {group.values
-            .map((value) => value.trim())
-            .filter(Boolean)
-            .join(", ")}
+function Section({ section, styles }: { section: OutlineSection; styles: Styles }) {
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle} minPresenceAhead={40}>
+        {section.title}
+      </Text>
+      {section.paragraph ? <Text>{section.paragraph}</Text> : null}
+      {section.entries.map((entry, i) => (
+        <Entry key={i} entry={entry} styles={styles} />
+      ))}
+      {section.groups.map((group, i) => (
+        <Text key={i} style={styles.group}>
+          {group.label ? <Text style={styles.groupLabel}>{`${group.label}: `}</Text> : null}
+          {group.values}
         </Text>
-      ))
+      ))}
+    </View>
+  )
+}
 
-  const renderProjects = (entries: ProjectEntry[]) =>
-    entries.map((entry) => {
-      const bullets = entry.bullets.filter((b) => b.trim())
-      return (
-        <View key={entry.id} style={{ marginBottom: 8 }} wrap={false}>
-          <Text style={styles.entryTitle}>{entry.name}</Text>
-          {entry.link.trim() || entry.techStack.trim() ? (
-            <Text style={styles.entrySub}>
-              {joinNonEmpty([entry.link, entry.techStack], "  -  ")}
-            </Text>
-          ) : null}
-          {entry.description.trim() ? (
-            <Text style={[styles.paragraph, { marginTop: 2 }]}>
-              {entry.description}
-            </Text>
-          ) : null}
-          {bullets.length > 0 ? (
-            <View style={styles.bullets}>
-              {bullets.map((bullet, index) => (
-                <Text key={index} style={styles.bullet}>
-                  {"\u2022  "}
-                  {bullet}
-                </Text>
-              ))}
-            </View>
-          ) : null}
-        </View>
-      )
-    })
+export function ResumePdf({ outline }: { outline: ResumeOutline }) {
+  const styles = createStyles(outline.template === "classic", outline.accent)
+  const name = outline.name || "Resume"
 
   return (
-    <Document>
+    <Document
+      title={`${name} - Resume`}
+      author={outline.name || undefined}
+      subject={outline.jobTitle || "Resume"}
+      keywords={[outline.jobTitle, "resume", "CV"].filter(Boolean).join(", ")}
+      creator="Workflow CV Builder"
+      producer="Workflow"
+      language="en"
+    >
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
-          <Text style={styles.name}>{data.personal.fullName}</Text>
-          <Text style={styles.title}>{data.personal.jobTitle}</Text>
-          {contactParts ? (
-            <Text style={styles.contact}>{contactParts}</Text>
+          <Text style={styles.name}>{name}</Text>
+          {outline.jobTitle ? <Text style={styles.title}>{outline.jobTitle}</Text> : null}
+          {outline.contacts.length ? (
+            <ContactRow items={outline.contacts} styles={styles} />
           ) : null}
         </View>
-        {order.map((key) => (
-          <View key={key} style={styles.section}>
-            <SectionTitle title={TITLES[key]} styles={styles} />
-            {renderSection(key)}
-          </View>
+        {outline.sections.map((section) => (
+          <Section key={section.key} section={section} styles={styles} />
         ))}
+        <Text
+          style={styles.footer}
+          fixed
+          render={({ pageNumber, totalPages }) =>
+            totalPages > 1 ? `${name}  |  ${pageNumber} / ${totalPages}` : ""
+          }
+        />
       </Page>
     </Document>
   )

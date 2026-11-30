@@ -2,24 +2,23 @@
 
 import * as React from "react"
 import dynamic from "next/dynamic"
+import Link from "next/link"
 import {
   BarChart3,
   CircleCheck,
-  Download,
+  FileDown,
+  FileText,
   LoaderCircle,
+  PencilLine,
   RefreshCw,
   Sparkles,
 } from "lucide-react"
 
 import type { AnalysisResult } from "@/lib/types"
-import {
-  buildReportHtml,
-  buildReportMarkdown,
-  sanitizeFileName,
-} from "@/lib/report"
+import { exportReport, type ReportFormat } from "@/lib/report-export"
 
 import { UploadZone } from "@/components/upload-zone"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
@@ -48,28 +47,27 @@ const PLACEHOLDER_HIGHLIGHTS = [
 
 function ResultsPlaceholder() {
   return (
-    <div className="flex min-h-[32rem] flex-col items-center justify-center gap-6 border-2 border-dashed border-foreground bg-muted/20 p-8 text-center sm:p-12">
+    <div className="flex flex-col items-center justify-center gap-6 border-2 border-dashed border-foreground/50 bg-background/70 p-6 text-center sm:p-12 lg:min-h-[32rem]">
       <span className="flex size-14 items-center justify-center border-2 border-foreground bg-primary/10 text-primary">
         <BarChart3 className="size-7" />
       </span>
       <div className="flex flex-col gap-2">
-        <h2 className="font-heading text-xl font-bold tracking-wide uppercase">
-          Your analysis will appear here
+        <h2 className="font-heading text-xl font-bold">
+          Your report shows up here
         </h2>
         <p className="mx-auto max-w-md text-sm text-pretty text-muted-foreground">
-          Upload a PDF or DOCX resume and click{" "}
-          <span className="font-bold text-foreground">Analyze Resume</span>. The
-          full ATS report is shown on this side while your inputs stay visible
-          on the left.
+          Upload a PDF or Word resume and press{" "}
+          <span className="font-semibold text-foreground">Analyze resume</span>.
+          You can download the full report as a PDF afterwards.
         </p>
       </div>
       <ul className="flex max-w-md flex-wrap items-center justify-center gap-2">
         {PLACEHOLDER_HIGHLIGHTS.map((item) => (
           <li
             key={item}
-            className="flex items-center gap-1.5 border-2 border-foreground bg-card px-3 py-1 text-xs text-muted-foreground"
+            className="flex items-center gap-1.5 bg-muted px-2.5 py-1 text-xs"
           >
-            <CircleCheck className="size-3.5 text-primary" />
+            <CircleCheck className="size-3.5 text-success" />
             {item}
           </li>
         ))}
@@ -103,6 +101,8 @@ export function ResumeAnalyzer() {
   const [activeIndex, setActiveIndex] = React.useState(0)
   const [result, setResult] = React.useState<AnalysisResult | null>(null)
   const [error, setError] = React.useState<string | null>(null)
+  const [downloading, setDownloading] = React.useState<ReportFormat | null>(null)
+  const reportRef = React.useRef<HTMLElement>(null)
 
   const busy =
     status === "uploading" || status === "parsing" || status === "analyzing"
@@ -141,6 +141,12 @@ export function ResumeAnalyzer() {
       setActiveIndex(2)
       setStatus("success")
       setResult(data as AnalysisResult)
+      // On phones the report renders below the form; bring it into view.
+      if (window.matchMedia("(max-width: 1023px)").matches)
+        window.setTimeout(
+          () => reportRef.current?.scrollIntoView({ behavior: "smooth" }),
+          150
+        )
     } catch {
       setStatus("error")
       setError("Network error. Please check your connection and try again.")
@@ -155,55 +161,30 @@ export function ResumeAnalyzer() {
     setError(null)
   }
 
-  function downloadBlob(blob: Blob, fileName: string) {
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement("a")
-    anchor.href = url
-    anchor.download = fileName
-    document.body.appendChild(anchor)
-    anchor.click()
-    anchor.remove()
-    URL.revokeObjectURL(url)
-  }
-
-  function handleDownload(format: "markdown" | "html") {
-    if (!result) return
-    const base = sanitizeFileName(result.fileName)
-    if (format === "html") {
-      downloadBlob(
-        new Blob([buildReportHtml(result)], {
-          type: "text/html;charset=utf-8",
-        }),
-        `${base}-analysis-report.html`
-      )
-    } else {
-      downloadBlob(
-        new Blob([buildReportMarkdown(result)], {
-          type: "text/markdown;charset=utf-8",
-        }),
-        `${base}-analysis-report.md`
-      )
+  async function handleDownload(format: ReportFormat) {
+    if (!result || downloading) return
+    setDownloading(format)
+    try {
+      await exportReport(result, format)
+    } catch (err) {
+      console.error(err)
+      setError("Couldn't create the report file. Try again.")
+    } finally {
+      setDownloading(null)
     }
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-      <header className="flex flex-col items-center gap-3 text-center">
-        <span className="flex size-12 items-center justify-center border-2 border-foreground bg-primary/10 text-primary">
-          <Sparkles className="size-6" />
-        </span>
-        <h1 className="font-heading text-3xl font-bold tracking-tight uppercase sm:text-4xl">
-          Resume Analyzer
-        </h1>
-        <p className="max-w-xl text-balance text-muted-foreground">
-          Upload your resume to get an ATS compatibility score and actionable
-          suggestions. Your file is processed privately and never stored.
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
+      <p className="max-w-2xl text-sm text-pretty text-muted-foreground sm:text-base">
+        Get an ATS score, missing keywords, grammar fixes and rewrite ideas.
+        Add a job description to see how well you match it. Your file is
+        analyzed by Google Gemini and isn&apos;t stored.
+      </p>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[380px_minmax(0,1fr)] xl:gap-8">
-        <aside className="lg:sticky lg:top-8">
-          <div className="flex flex-col gap-5 border-2 border-foreground bg-card p-5 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] sm:p-6">
+        <aside className="lg:sticky lg:top-24">
+          <div className="flex flex-col gap-5 border-2 border-foreground bg-card p-4 shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] sm:p-6">
             <UploadZone file={file} onFileChange={setFile} disabled={busy} />
 
             <div className="flex flex-col gap-2">
@@ -221,11 +202,12 @@ export function ResumeAnalyzer() {
               />
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row">
               <Button
                 onClick={handleAnalyze}
                 disabled={!file || busy}
                 size="lg"
+                variant="highlight"
                 className="flex-1"
               >
                 {busy ? (
@@ -236,7 +218,7 @@ export function ResumeAnalyzer() {
                 ) : (
                   <>
                     <Sparkles />
-                    Analyze Resume
+                    Analyze resume
                   </>
                 )}
               </Button>
@@ -280,43 +262,51 @@ export function ResumeAnalyzer() {
             )}
 
             {status === "error" && error && (
-              <div className="border-2 border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+              <div role="alert" className="border-2 border-destructive/40 bg-red-50 p-3 text-sm text-red-700">
                 {error}
               </div>
             )}
           </div>
         </aside>
 
-        <section className="flex min-w-0 flex-col gap-4">
+        <section ref={reportRef} className="flex min-w-0 scroll-mt-20 flex-col gap-4">
           {result ? (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col gap-3 border-2 border-foreground bg-background p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 flex-col gap-0.5">
-                  <h2 className="font-heading text-lg font-bold tracking-wide uppercase">
-                    Analysis report
-                  </h2>
+                  <h2 className="font-heading text-lg font-bold">Your report</h2>
                   <p className="truncate text-sm text-muted-foreground">
-                    {result.fileName} - {result.wordCount} words - analyzed in{" "}
-                    {(result.durationMs / 1000).toFixed(1)}s
+                    {result.fileName}, {result.wordCount} words
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button
-                    variant="outline"
+                    variant="highlight"
                     size="sm"
-                    onClick={() => handleDownload("markdown")}
+                    className="flex-1 sm:flex-none"
+                    disabled={downloading !== null}
+                    onClick={() => handleDownload("pdf")}
                   >
-                    <Download />
-                    Markdown report
+                    {downloading === "pdf" ? <LoaderCircle className="animate-spin" /> : <FileDown />}
+                    PDF report
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => handleDownload("html")}
+                    className="flex-1 sm:flex-none"
+                    disabled={downloading !== null}
+                    onClick={() => handleDownload("md")}
                   >
-                    <Download />
-                    HTML report
+                    <FileText />
+                    Markdown
                   </Button>
+                  <Link
+                    href="/builder"
+                    className={buttonVariants({ variant: "outline", size: "sm", className: "w-full sm:w-auto" })}
+                  >
+                    <PencilLine />
+                    Open CV Builder
+                  </Link>
                 </div>
               </div>
               <ResultsView result={result} />

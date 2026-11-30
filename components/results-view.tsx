@@ -1,7 +1,6 @@
 "use client"
 
 import {
-  Briefcase,
   CircleCheck,
   CircleX,
   Clock,
@@ -10,63 +9,25 @@ import {
   Info,
   Languages,
   ListChecks,
-  MessageSquare,
-  PenLine,
-  Quote,
   Sparkles,
   Target,
   TriangleAlert,
-  UserRound,
   Wrench,
 } from "lucide-react"
 
 import type { AnalysisResult } from "@/lib/types"
-import { analyzeSummary, scoreLabel } from "@/lib/report"
-import { cn } from "@/lib/utils"
+import { analyzeSummary } from "@/lib/report"
 
 import { AtsScoreRing } from "@/components/ats-score-ring"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
+import { ResultsAdvice } from "@/components/results/results-advice"
+import { EmptyState, SectionCard } from "@/components/results/section-card"
 import {
   Progress,
   ProgressIndicator,
   ProgressTrack,
 } from "@/components/ui/progress"
-
-function SectionCard({
-  icon: Icon,
-  title,
-  description,
-  children,
-  className,
-}: {
-  icon: React.ComponentType<{ className?: string }>
-  title: string
-  description?: string
-  children: React.ReactNode
-  className?: string
-}) {
-  return (
-    <Card className={cn("scroll-mt-24", className)}>
-      <CardHeader>
-        <div className="flex items-center gap-2.5">
-          <span className="flex size-8 items-center justify-center border-2 border-foreground bg-primary/10 text-primary">
-            <Icon className="size-4" />
-          </span>
-          <CardTitle>{title}</CardTitle>
-        </div>
-        {description && (
-          <p className="text-sm text-muted-foreground">{description}</p>
-        )}
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">{children}</CardContent>
-    </Card>
-  )
-}
-
-function EmptyState({ text }: { text: string }) {
-  return <p className="text-sm text-muted-foreground">{text}</p>
-}
 
 export function ResultsView({ result }: { result: AnalysisResult }) {
   const { analysis } = result
@@ -95,7 +56,7 @@ export function ResultsView({ result }: { result: AnalysisResult }) {
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <div>
-              <h2 className="font-heading text-lg font-bold tracking-wide uppercase">
+              <h2 className="font-heading text-lg font-bold">
                 ATS Compatibility Score
               </h2>
               <p className="text-sm text-muted-foreground">
@@ -175,7 +136,7 @@ export function ResultsView({ result }: { result: AnalysisResult }) {
           </div>
           {analysis.jobMatch.strengths.length > 0 && (
             <div className="flex flex-col gap-1.5">
-              <p className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Strengths
               </p>
               {analysis.jobMatch.strengths.map((s, i) => (
@@ -188,7 +149,7 @@ export function ResultsView({ result }: { result: AnalysisResult }) {
           )}
           {analysis.jobMatch.gaps.length > 0 && (
             <div className="flex flex-col gap-1.5">
-              <p className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Gaps
               </p>
               {analysis.jobMatch.gaps.map((g, i) => (
@@ -210,7 +171,7 @@ export function ResultsView({ result }: { result: AnalysisResult }) {
         <div className="flex flex-col gap-3">
           {analysis.keywordAnalysis.matched.length > 0 && (
             <div className="flex flex-col gap-2">
-              <p className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Found ({matchedCount})
               </p>
               <div className="flex flex-wrap gap-2">
@@ -232,7 +193,7 @@ export function ResultsView({ result }: { result: AnalysisResult }) {
           )}
           {analysis.keywordAnalysis.missing.length > 0 && (
             <div className="flex flex-col gap-2">
-              <p className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Missing ({missingCount})
               </p>
               <div className="flex flex-wrap gap-2">
@@ -366,126 +327,7 @@ export function ResultsView({ result }: { result: AnalysisResult }) {
         ))}
       </SectionCard>
 
-      <SectionCard
-        icon={Quote}
-        title="Resume Summary Analysis"
-        description="Assessment of your professional summary or objective."
-      >
-        <div className="flex items-center gap-2">
-          <Badge variant="outline">
-            {scoreLabel(analysis.summaryAnalysis.score)}
-          </Badge>
-          <span className="text-sm text-muted-foreground">
-            {analysis.summaryAnalysis.score}/100
-          </span>
-        </div>
-        {analysis.summaryAnalysis.feedback.length === 0 && (
-          <EmptyState text="No feedback available." />
-        )}
-        {analysis.summaryAnalysis.feedback.map((f, i) => (
-          <div key={i} className="flex items-start gap-2 text-sm">
-            <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-500" />
-            <span>{f}</span>
-          </div>
-        ))}
-      </SectionCard>
-
-      <SectionCard
-        icon={ListChecks}
-        title="Recommended Actions"
-        description="Prioritized improvements ranked by impact."
-      >
-        {analysis.recommendations.length === 0 && (
-          <EmptyState text="No recommendations available." />
-        )}
-        <ol className="flex flex-col gap-2">
-          {analysis.recommendations.map((recommendation, i) => (
-            <li key={i} className="flex items-start gap-3 text-sm">
-              <span className="flex size-5 shrink-0 items-center justify-center border-2 border-foreground bg-primary/10 text-xs font-bold text-primary">
-                {i + 1}
-              </span>
-              <span className="text-pretty">{recommendation}</span>
-            </li>
-          ))}
-        </ol>
-      </SectionCard>
-
-      {analysis.rewriteSuggestions.length > 0 && (
-        <SectionCard
-          icon={PenLine}
-          title="Resume Rewrite Suggestions"
-          description="Before and after improvements for your strongest selling points."
-        >
-          {analysis.rewriteSuggestions.map((rewrite, i) => (
-            <div
-              key={i}
-              className="flex flex-col gap-2 border-2 border-foreground/10 bg-muted/50 p-3"
-            >
-              <p className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
-                {rewrite.section}
-              </p>
-              {rewrite.original && (
-                <p className="border-2 border-destructive/30 bg-card p-2 text-sm text-red-700 dark:text-red-400">
-                  {rewrite.original}
-                </p>
-              )}
-              {rewrite.suggested && (
-                <p className="border-2 border-emerald-500/30 bg-card p-2 text-sm text-emerald-700 dark:text-emerald-400">
-                  {rewrite.suggested}
-                </p>
-              )}
-              {rewrite.rationale && (
-                <p className="text-xs text-muted-foreground">
-                  {rewrite.rationale}
-                </p>
-              )}
-            </div>
-          ))}
-        </SectionCard>
-      )}
-
-      {analysis.coverLetterSuggestions.length > 0 && (
-        <SectionCard
-          icon={MessageSquare}
-          title="Cover Letter Suggestions"
-          description="Talking points you can carry into your cover letter."
-        >
-          {analysis.coverLetterSuggestions.map((suggestion, i) => (
-            <div key={i} className="flex items-start gap-2 text-sm">
-              <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-500" />
-              <span className="text-pretty">{suggestion}</span>
-            </div>
-          ))}
-        </SectionCard>
-      )}
-
-      {analysis.interviewTips.length > 0 && (
-        <SectionCard
-          icon={UserRound}
-          title="Interview Preparation Tips"
-          description="Likely questions based on your resume, and how to answer them."
-        >
-          {analysis.interviewTips.map((tip, i) => (
-            <div
-              key={i}
-              className="flex flex-col gap-1 border-2 border-foreground/10 bg-muted/50 p-3"
-            >
-              <p className="flex items-start gap-2 text-sm font-bold">
-                <Briefcase className="mt-0.5 size-4 shrink-0 text-primary" />
-                {tip.question}
-              </p>
-              {tip.why && (
-                <p className="text-xs text-muted-foreground">Why: {tip.why}</p>
-              )}
-              {tip.advice && (
-                <p className="text-xs text-muted-foreground">
-                  Advice: {tip.advice}
-                </p>
-              )}
-            </div>
-          ))}
-        </SectionCard>
-      )}
+      <ResultsAdvice analysis={analysis} />
 
       <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground xl:col-span-2">
         <Clock className="size-3" />

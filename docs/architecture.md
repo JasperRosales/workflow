@@ -72,9 +72,13 @@ workflow/
 │   ├── constants.ts            # Constants, templates, accents
 │   ├── defaults.ts             # Factory functions, sample data
 │   ├── format.ts               # Date/text formatting utilities
-│   ├── pdf.ts                  # PDF export function
+│   ├── download.ts             # Shared download/copy helpers (mobile-safe)
+│   ├── export-docx.ts          # Word export for resumes and writing tools
+│   ├── resume-outline.ts       # Format-neutral resume model (preview, PDF, Word, text)
+│   ├── resume-export.ts        # Resume downloads: PDF, DOCX, TXT, JSON
+│   ├── report-export.ts        # Analyzer report downloads: PDF, Markdown
 │   ├── parse.ts                # PDF/DOCX text extraction
-│   ├── report.ts               # Markdown/HTML report generation
+│   ├── report.ts               # Markdown report + score labels
 │   ├── resume-store.ts         # External store (useSyncExternalStore)
 │   ├── storage.ts              # LocalStorage persistence, JSON import/export
 │   ├── types.ts                # TypeScript type definitions

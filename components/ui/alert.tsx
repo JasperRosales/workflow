@@ -39,7 +39,7 @@ const AlertTitle = React.forwardRef<
   <h5
     ref={ref}
     className={cn(
-      "mb-1 leading-none font-bold tracking-tight uppercase",
+      "mb-1 leading-none font-bold",
       className
     )}
     {...props}
